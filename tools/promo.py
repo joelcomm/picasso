@@ -1,4 +1,4 @@
-"""The 40-second promo: nine shots filmed inside the world, silent. promo.py OUT.mp4 W H FPS   (or: promo.py --sheet OUT.png W H)
+"""The 40-second promo: nine shots filmed inside the world, silent. promo.py OUT.mp4 W H FPS [FIRST_SHOT END_SHOT]   (or: promo.py --sheet OUT.png W H)
 Shots that name a tour second are filmed along the Tour's own path, at the speed given."""
 import sys, base64, subprocess, time
 from playwright.sync_api import sync_playwright
@@ -14,14 +14,16 @@ JS = '''([kind,from,speed,fps,secs,shift])=>{const P=picasso,w=P.walker,A=P.post
  P.setMode('walk');P.enter(P.street);P.shatter.armed=false;P.shatter.t=99;
  if(kind==='face'){const f=P.world.figures[0],g=f.group.position;f.gaze=null;const at=u=>{const a=f.facing-0.95+1.75*e(u),R=(tall?1.5:1.75)-0.12*u;put(g.x+Math.sin(a)*R,1.62,g.z+Math.cos(a)*R,a+(tall?0:0.2),tall?0.0:0.03)};quiet(()=>{for(let i=0;i<60;i++){at(0);P.frame(1/30)}});window.next=()=>{at(Math.min(1,++n/(secs*fps)));P.frame(1/fps)}}
  else{const at=u=>put(0.3+0.5*u,1.7,-55.6-1.5*u,-0.1-0.08*u,0.05);quiet(()=>{for(let i=0;i<60;i++){at(0);P.frame(1/30)}});let hit=false;window.next=()=>{at(++n/(secs*fps));if(!hit&&n/fps>.45){hit=true;P.shatter.fire(1.5,1,-63)}P.frame(1/fps)}}}'''
-sheet = sys.argv[1] == '--sheet'; a = sys.argv[2:] if sheet else sys.argv[1:]; out, W, H = a[0], int(a[1]), int(a[2]); F = 30 if len(a) < 4 else int(a[3])
+sheet = sys.argv[1] == '--sheet'; a = sys.argv[2:] if sheet else sys.argv[1:]; out, W, H = a[0], int(a[1]), int(a[2]); F = 30 if len(a) < 4 else int(a[3]); ONLY = range(*map(int, a[4:6])) if len(a) > 5 else range(99)
 if not sheet: ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', str(F), '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
 with sync_playwright() as p:
     b = p.chromium.launch(args=ARGS); pg = b.new_page(viewport={'width': W, 'height': H}); pg.on('pageerror', lambda e: print('PAGEERROR', e)); pg.goto('http://127.0.0.1:5199/?capture'); pg.wait_for_function('window.ready===true', timeout=90000)
     pg.evaluate("()=>{window.grab=()=>document.getElementById('view').toDataURL('image/jpeg',.96).slice(23)}"); t0 = time.time(); k = 0; frames = []
     beats = 0
     for i, (count, kind, start, speed, shift) in enumerate(SHOTS):
-        n = round((beats + count) * BEAT * F) - round(beats * BEAT * F); beats += count; pg.evaluate(JS, [kind, start, speed, F, n / F, shift])
+        n = round((beats + count) * BEAT * F) - round(beats * BEAT * F); beats += count
+        if i not in ONLY: continue
+        pg.evaluate(JS, [kind, start, speed, F, n / F, shift])
         for j in range(n):
             want = not sheet or j in (2, n // 2, n - 2)
             if want: d = base64.b64decode(pg.evaluate('()=>{next();return grab()}'))
