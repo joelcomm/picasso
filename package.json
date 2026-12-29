@@ -1,0 +1,15 @@
+{
+  "name": "picassos-world",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A walkable Cubist village. Original artwork, three.js.",
+  "scripts": {
+    "start": "npx --yes serve -l 5199 .",
+    "build": "node tools/standalone.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

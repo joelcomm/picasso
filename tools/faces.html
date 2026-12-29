@@ -1,0 +1,12 @@
+<!doctype html><title>Face turntable</title><style>body{margin:0;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { createFigure } from '../src/characters.js';
+import { uniforms } from '../src/paint/material.js';
+const q=new URLSearchParams(location.search),kinds=(q.get('k')||'guitar').split(','),angs=(q.get('a')||'-90,-45,-15,0,15,45,90,180').split(',').map(Number),dist=+(q.get('d')||2.2),hy=+(q.get('h')||1.6),fov=+(q.get('f')||32),bias=+(q.get('b')||0);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.outputColorSpace=THREE.LinearSRGBColorSpace;r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.setScissorTest(true);
+const w=innerWidth/angs.length,h=innerHeight/kinds.length;uniforms.uTime.value=+(q.get('t')||2);
+kinds.forEach((k,j)=>{const s=new THREE.Scene();s.background=new THREE.Color(.8,.72,.56);const f=createFigure(k,{x:0,z:0,seed:7+j,bias});s.add(f.group);
+angs.forEach((a,i)=>{const c=new THREE.PerspectiveCamera(fov,w/h,.1,50),t=a*Math.PI/180;c.position.set(Math.sin(t)*dist,1.6,Math.cos(t)*dist);c.lookAt(0,hy,0);f.nextBlink=9;f.update(c.position,+(q.get('t')||2),.016,true);r.setViewport(i*w,(kinds.length-1-j)*h,w,h);r.setScissor(i*w,(kinds.length-1-j)*h,w,h);r.render(s,c)})});window.ready=true;
+</script>
